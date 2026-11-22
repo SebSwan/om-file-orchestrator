@@ -2,7 +2,7 @@
 services:
   ingestion-pilot:
     profiles: [manual]
-    image: ${MF_INGESTION_IMAGE:?Indiquer une image compilée et vérifiée}
+    image: ${GRIB_INGESTION_IMAGE:?Indiquer une image compilée et vérifiée}
     container_name: tile-server-om-ingestion-pilot
     entrypoint: [node, /app/node_modules/om-file-orchestrator/lib/worker.js, /pilot-config.json]
     init: true

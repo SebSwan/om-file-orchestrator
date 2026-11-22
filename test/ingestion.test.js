@@ -49,6 +49,34 @@ test('workflow publication, checksums, recovery after index failure and idempote
   }finally{await rm(root,{recursive:true});}
 });
 
+test('derived layers reach the converter, are accepted in its output and change the run signature',async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'grib-derived-'));let seen;
+  const referenceTime='2026-11-17T03:00:00Z';const validTime='2026-11-17T04:00:00Z';const body=Buffer.from('GRIB-test-fixture');
+  const plan={referenceTime,missing:[],validTimes:[validTime],files:[{name:'input.grib2',url:'https://fixture.invalid/input.grib2',bytes:body.length}]};
+  const produced=['temperature_2m','relative_humidity_2m','cloud_base_height_hennig'];let outputs=produced;
+  const options={model:'test',storageDirectory:path.join(root,'data'),workDirectory:path.join(root,'work'),engine:{command:'unused'},rules:[],
+    variables:['temperature_2m','relative_humidity_2m'],derived:['cloud_base_height_hennig'],maxForecastHour:1,retries:0,
+    fetcher:(async()=>new Response(body)),
+    convert:async config=>{
+      seen=config.derived;const output=path.join(config.stagingDirectory,'test-output');await mkdir(output,{recursive:true});
+      const file=path.join(output,'2026-11-17T0400.om');await writeFile(file,'OM3-derived');
+      await writeFile(path.join(output,'2026-11-17T0400.fields.json'),'{}');
+      return {schemaVersion:1,model:config.model,reference_time:referenceTime,valid_times:[validTime],completed:true,
+        files:[{file,validTime,variables:outputs,bytes:11}],timings:{totalSeconds:0,decodeTransformSeconds:0,writeSeconds:0},ecCodesVersion:24400,buildProfile:'test'};
+    },
+    register:async()=>{}
+  };
+  try{
+    outputs=[...produced,'not_selected_nor_derived'];
+    await assert.rejects(ingestWorkflow(plan,options),/unselected variable/);
+    await rm(path.join(root,'data/.staging'),{recursive:true,force:true});outputs=produced;
+    const run=await ingestWorkflow(plan,options);
+    assert.deepEqual(seen,['cloud_base_height_hennig']);
+    assert.deepEqual(run.variables,['cloud_base_height_hennig','relative_humidity_2m','temperature_2m']);
+    await assert.rejects(ingestWorkflow(plan,{...options,derived:[]}),/different configuration/);
+  }finally{await rm(root,{recursive:true});}
+});
+
 test('failed coverage is never published or indexed; corrupt GRIB is rejected',async()=>{
   const root=await mkdtemp(path.join(tmpdir(),'mf-failed-'));let indexed=false;
   const referenceTime='2026-11-17T03:00:00Z';const plan={referenceTime,missing:[],validTimes:[referenceTime],files:[{name:'file.grib',url:'https://fixture.invalid',bytes:4}]};

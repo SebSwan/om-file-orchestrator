@@ -7,7 +7,7 @@ export interface RunPlan { referenceTime: string; validTimes: string[]; missing:
 export interface SourceAdapter { discover(config: any): Promise<RunPlan>; sourceLayout(config: any): {dimensions: [number, number]} }
 export interface IngestionEvent { model: string; phase: string; detail?: any }
 export interface ResourceBudget { memoryBytes: number; memoryReserveBytes?: number; diskReserveBytes?: number }
-export interface GribConfig { provider: string; converter?: string; domain: string; packages: string[]; variables: string[]; maxForecastHour: number; referenceTime?: string; baseUrl?: string; publicationLagHours?: number; workDirectory?: string; rulesFile?: string; gribRetentionHours?: number; downloadConcurrency?: number; downloadTimeoutMs?: number; maxFileSize?:number; resources?: ResourceBudget; engine?: EngineOptions; unknownFields?: 'report'|'preserve'|'error' }
+export interface GribConfig { provider: string; converter?: string; domain: string; packages: string[]; variables: string[]; /** Layers calculées par le convertisseur (`om-derived`), écrites dans chaque échéance où leurs dépendances existent. */ derived?: string[]; maxForecastHour: number; referenceTime?: string; baseUrl?: string; publicationLagHours?: number; workDirectory?: string; rulesFile?: string; gribRetentionHours?: number; downloadConcurrency?: number; downloadTimeoutMs?: number; maxFileSize?:number; resources?: ResourceBudget; engine?: EngineOptions; unknownFields?: 'report'|'preserve'|'error' }
 export class WeatherOrchestratorSimple {
   constructor(config: any, modelConfig: any, fakeMode?: boolean);
   [key: string]: any;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0
+
+- `ingestion.derived` : layers calculées par le convertisseur (`@spotsguru/om-file-ingestion` ≥ 0.2.0, crate `om-derived`) et écrites dans chaque échéance où leurs dépendances existent, avant les sha256 et la publication. Transmises au convertisseur, acceptées dans sa sortie en plus de `variables`, listées dans `meta.json`, prises en compte dans la signature du run (seulement si non vide : un run sans layer garde sa signature).
+- Moteur renommé `grib-ingestion` (empreinte du binaire, dossier de travail par défaut `.grib-ingestion`).
+
 ## 2.3.0
 
 - AROME outre-mer en table (`OVERSEAS`, `lib/sources/meteofrance.js`) : océan Indien, Nouvelle-Calédonie (`arome_new_caledonia`, `NCALED`, 521 × 491) et Polynésie (`arome_polynesia`, `POLYN`, 521 × 507). Même famille `arome-om`, grille 0,025°, horaire jusqu'à +48 h, run toutes les 6 h ; HP3 et IP4 absents à +0 sur toutes les zones. Grilles relevées dans les GRIB du run 2026-11-22 00Z.
