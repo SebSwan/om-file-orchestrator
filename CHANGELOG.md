@@ -3,6 +3,7 @@
 ## 2.4.0
 
 - `ingestion.derived` : layers calculées par le convertisseur (`@spotsguru/om-file-ingestion` ≥ 0.2.0, crate `om-derived`) et écrites dans chaque échéance où leurs dépendances existent, avant les sha256 et la publication. Transmises au convertisseur, acceptées dans sa sortie en plus de `variables`, listées dans `meta.json`, prises en compte dans la signature du run (seulement si non vide : un run sans layer garde sa signature).
+- `resources.outputBytesPerValue` (]0, 8], défaut 8) : octets par valeur de l'estimation de sortie vérifiée avant téléchargement et conversion. À 8, AROME France 0,025° (771 variables, 52 échéances) exigeait ~257 Go libres pour ~11 Go réels (~0,33 octet par valeur mesuré le 13/12/2026).
 - Moteur renommé `grib-ingestion` (empreinte du binaire, dossier de travail par défaut `.grib-ingestion`).
 
 ## 2.3.0

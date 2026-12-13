@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {checkResources,availableMemory}=require('../lib/resources');
+const {checkResources,availableMemory,estimateOutputBytes,validateResourceBudget}=require('../lib/resources');
 const {inspectIngestionConfiguration}=require('../lib/ingestion-validation');
 const model={enabled:true,ingestion:{provider:'meteofrance-grib',domain:'arome_indian_ocean',packages:['SP1'],maxForecastHour:48,variables:['temperature_2m'],resources:{memoryBytes:1024}}};
 const config={queue:{concurrency:2,retries:2},storage:{cacheDir:'/not-created/om'},ingestion:{maxRuns:1,preparationConcurrency:1}};
@@ -33,4 +33,11 @@ test('available memory respects the cgroup and ignores malformed or unlimited va
  assert.equal(await availableMemory(system('max','125')),1024);
  assert.equal(await availableMemory(system('invalid','125')),1024);
  assert.equal(await availableMemory(system('100','125')),0);
+});
+test('output estimate uses the configured bytes per value, 8 by default',()=>{
+  assert.equal(estimateOutputBytes([717,1121],52,771,{memoryBytes:1}),717*1121*52*771*8);
+  assert.equal(estimateOutputBytes([717,1121],2,771,{memoryBytes:1,outputBytesPerValue:0.5}),Math.ceil(717*1121*2*771*0.5));
+  assert.equal(estimateOutputBytes(undefined,2,771,{memoryBytes:1}),0);
+  for(const v of [0,-1,NaN,9])assert.throws(()=>validateResourceBudget({memoryBytes:1,outputBytesPerValue:v}),/bytes per value/);
+  validateResourceBudget({memoryBytes:1,outputBytesPerValue:0.5});
 });
