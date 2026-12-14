@@ -21,6 +21,19 @@ test('provider pagination, exact package completeness, UTC paths and horizon',as
   assert.equal(missing.missing.length,2);
 });
 
+test('incomplete target run falls back to the latest complete earlier run',async()=>{
+  // Cible 21Z (00:10Z − 3 h) vide, 18Z complet : le 18Z est renvoyé ; aucun complet → la cible (waiting).
+  const now=Date.parse('2026-12-14T00:10:00Z');const config={domain:'arome_france',packages:['SP1'],maxForecastHour:6};
+  const complete=new Set(['2026-12-13T18:00:00Z']);const asked=[];
+  const fetcher=async url=>{const prefix=new URL(url).searchParams.get('prefix');const run=prefix.split('/')[1];asked.push(run);
+    return new Response(complete.has(run)?`<ListBucketResult><Contents><Key>${prefix}SP1/arome__0025__SP1__00H06H__${run}.grib2</Key><Size>9</Size></Contents></ListBucketResult>`:'<ListBucketResult/>');};
+  const plan=await discoverRun(config,now,fetcher);
+  assert.equal(plan.referenceTime,'2026-12-13T18:00:00Z');assert.deepEqual(plan.missing,[]);assert.deepEqual(asked,['2026-12-13T21:00:00Z','2026-12-13T18:00:00Z']);
+  complete.clear();asked.length=0;
+  const waiting=await discoverRun(config,now,fetcher);
+  assert.equal(waiting.referenceTime,'2026-12-13T21:00:00Z');assert.equal(waiting.missing.length,1);assert.equal(asked.length,3);
+});
+
 test('workflow publication, checksums, recovery after index failure and idempotency',async()=>{
   const root=await mkdtemp(path.join(tmpdir(),'mf-workflow-'));let downloads=0,conversions=0,indexes=0;let failIndex=true;
   const referenceTime='2026-11-17T03:00:00Z';const validTime='2026-11-17T04:00:00Z';const body=Buffer.from('GRIB-test-fixture');
